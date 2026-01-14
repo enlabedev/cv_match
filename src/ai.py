@@ -21,13 +21,13 @@ class AIProvider(ABC):
         pass
 
 class GeminiProvider(AIProvider):
-    def __init__(self, api_key: str, model_name: str = "gemini-1.5-flash"):
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel(model_name)
+    def __init__(self, api_key: str, model_name: str = "gemini-3-flash-preview"):
+        self.client = genai.Client(api_key=api_key)
+        self.model = model_name
 
     def generate(self, prompt: str) -> str:
         try:
-            response = self.model.generate_content(prompt)
+            response = self.client.models.generate_content(model=self.model, contents=types.Part.from_text(text=prompt))
             return response.text
         except Exception as e:
             logger.error(f"Gemini Error: {e}")
@@ -68,5 +68,5 @@ def get_provider() -> AIProvider:
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             raise ValueError("GEMINI_API_KEY not found in .env")
-        model = os.getenv("AI_MODEL", "gemini-1.5-flash")
+        model = os.getenv("AI_MODEL", "gemini-3-flash-preview")
         return GeminiProvider(api_key, model)
