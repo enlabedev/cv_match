@@ -1,11 +1,32 @@
+# Python / Venv
 __pycache__/
 *.pyc
 .venv/
 .env
+.env.*
+!.env.example
+
+# Builds / Dist
+build/
+dist/
+*.egg-info/
+
+# Data & Output
 *.pdf
 *.docx
 *.md
 !Readme.md
-applications
+!task.md
+!audit_report_*.md
+applications/
 *.txt
 !requirements.txt
+
+# Tooling / IDE
+.vscode/
+.idea/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+coverage.xml

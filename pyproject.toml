@@ -1,0 +1,51 @@
+[project]
+name = "cv-match"
+version = "0.2.0"
+description = "CLI de optimización de CVs con IA"
+readme = "Readme.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Enrique Lazo Bello", email = "enlabe@gmail.com" }
+]
+dependencies = [
+    "typer==0.21.1",
+    "python-docx==1.2.0",
+    "pdfplumber==0.11.9",
+    "Markdown==3.10",
+    "xhtml2pdf==0.2.17",
+    "Jinja2==3.1.6",
+    "google-generativeai==0.8.6",
+    "openai==2.15.0",
+    "python-dotenv==1.2.1",
+]
+
+[tool.setuptools]
+packages = ["src"]
+
+[tool.ruff]
+# Enable Pyflakes (`F`) and a subset of the pycodestyle (`E`)  codes by default.
+# Unlike Flake8, Ruff doesn't enable pycodestyle warnings (`W`) or
+# McCabe complexity (`C901`) by default.
+select = ["E", "F", "B", "I", "S"]
+ignore = []
+
+# Allow fix for all enabled rules (when `--fix`) is provided.
+fixable = ["ALL"]
+unfixable = []
+
+# Same as Black.
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.mypy]
+strict = true
+ignore_missing_imports = true
+pretty = true
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]
