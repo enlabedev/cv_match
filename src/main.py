@@ -71,67 +71,52 @@ def match_cv(
 ):
     """
     Analyze CV against a Job Description using AI.
-    Requires .env with API keys.
     """
     import json
     import os
     from src.ai import get_provider
-    from src.prompts import MATCH_PROMPT_TEMPLATE
+    from src.schemas import CVDocument, JobDescription
+    from src.services import CVService
 
-    # 1. Read Files
-    with open(cv_path, "r", encoding="utf-8") as f:
-        cv_text = f.read()
-    with open(job_path, "r", encoding="utf-8") as f:
-        job_text = f.read()
+    # 1. Read & Validate Inputs (Adapters)
+    try:
+        with open(cv_path, "r", encoding="utf-8") as f:
+            cv_text = f.read()
+        cv_doc = CVDocument(raw_markdown=cv_text, source_path=str(cv_path)) # Validates length
 
-    # 2. Prepare Prompt and Context
+        with open(job_path, "r", encoding="utf-8") as f:
+            job_text = f.read()
+        job_doc = JobDescription(text=job_text, source_path=str(job_path))
+
+    except ValueError as e:
+        typer.echo(typer.style(f"Input Error: {e}", fg=typer.colors.RED))
+        raise typer.Exit(code=1)
+
+    # 2. Authorize
     provider_name = os.getenv("AI_PROVIDER", "gemini")
-    model_name = os.getenv("AI_MODEL", "default")
-    
-    typer.echo(typer.style("--- AI MATCH AUTHORIZATION ---", fg=typer.colors.CYAN, bold=True))
-    typer.echo(f"Provider: {provider_name.upper()} (Model: {model_name})")
-    typer.echo(f"CV: {cv_path.name} ({len(cv_text)} chars)")
-    typer.echo(f"Job: {job_path.name} ({len(job_text)} chars)")
-    typer.echo(typer.style("Standard API costs/privacy terms apply to your provider.", fg=typer.colors.YELLOW))
-    
-    # 3. Authorize
-    if not typer.confirm("Do you authorize sending this data to the AI provider?"):
-        typer.echo("Aborted by user.")
+    typer.echo(typer.style("--- AI MATCH ---", fg=typer.colors.CYAN))
+    if not typer.confirm(f"Authorize {provider_name.upper()}?"):
         raise typer.Exit()
 
+    # 3. Instantiate Service & Execute
     try:
-        typer.echo("Analyzing... (this may take 10-20 seconds)")
+        typer.echo("Analyzing...")
         provider = get_provider()
-        prompt = MATCH_PROMPT_TEMPLATE.format(cv_text=cv_text, job_text=job_text)
+        service = CVService(ai_provider=provider)
         
-        # 4. Generate
-        analysis = provider.generate(prompt)
+        report_md = service.process_match(cv_doc, job_doc)
         
-        # 5. Save Output
+        # 4. Save Output
         base_dir = Path("applications") / slug
         base_dir.mkdir(parents=True, exist_ok=True)
         
-        # Save Report
-        report_path = base_dir / "report.md"
-        with open(report_path, "w", encoding="utf-8") as f:
-            f.write(analysis)
+        with open(base_dir / "report.md", "w", encoding="utf-8") as f:
+            f.write(report_md)
             
-        # Save Meta
-        meta_path = base_dir / "meta.json"
-        meta = {
-            "cv_file": str(cv_path),
-            "job_file": str(job_path),
-            "provider": provider_name,
-            "model": model_name,
-            "timestamp": "now" # In real app use datetime
-        }
-        with open(meta_path, "w", encoding="utf-8") as f:
-            json.dump(meta, f, indent=2)
+        typer.echo(typer.style(f"Success! {base_dir / 'report.md'}", fg=typer.colors.GREEN))
 
-        typer.echo(typer.style(f"Success! Report saved to {report_path}", fg=typer.colors.GREEN))
-        
     except Exception as e:
-        typer.echo(typer.style(f"AI Error: {e}", fg=typer.colors.RED))
+        typer.echo(typer.style(f"Service Error: {e}", fg=typer.colors.RED))
         raise typer.Exit(code=1)
 
 @app.command(name="rewrite")
@@ -141,68 +126,56 @@ def rewrite_cv(
     slug: str = typer.Option(..., "--name", "-n", help="Slug for the application"),
 ):
     """
-    Rewrite CV to match Job Description + Generate Diff + PDF.
+    Rewrite CV + Generate Diff + PDF.
     """
-    import json
     import os
     from src.ai import get_provider
-    from src.prompts import REWRITE_PROMPT_TEMPLATE
+    from src.schemas import CVDocument, JobDescription
+    from src.services import CVService
+    from src.exporter import Exporter
 
-    # 1. Read Files
+    # 1. Inputs
     with open(cv_path, "r", encoding="utf-8") as f:
         cv_text = f.read()
     with open(job_path, "r", encoding="utf-8") as f:
         job_text = f.read()
+            
+    cv_doc = CVDocument(raw_markdown=cv_text, source_path=str(cv_path))
+    job_doc = JobDescription(text=job_text, source_path=str(job_path))
 
     # 2. Authorize
-    provider_name = os.getenv("AI_PROVIDER", "gemini")
-    typer.echo(typer.style("--- REWRITE & OPTIMIZE CV ---", fg=typer.colors.MAGENTA, bold=True))
-    typer.echo(f"Sending to {provider_name.upper()}...")
-    
-    if not typer.confirm("Do you authorize AI processing (Anti-hallucination rules applied)?"):
+    if not typer.confirm(f"Authorize AI Rewrite (Strict Mode)?"):
         raise typer.Exit()
 
+    # 3. Service Execution
     try:
-        typer.echo("Rewriting... (This can take 30-60s)")
+        typer.echo("Rewriting options...")
+        base_dir = Path(__file__).parent.parent
+        
         provider = get_provider()
-        prompt = REWRITE_PROMPT_TEMPLATE.format(cv_text=cv_text, job_text=job_text)
+        exporter = Exporter(template_dir=str(base_dir / "templates"))
+        service = CVService(ai_provider=provider, exporter=exporter)
         
-        # 3. Generate
-        full_response = provider.generate(prompt)
+        result = service.process_rewrite(cv_doc, job_doc)
         
-        # 4. Parse (Split by delimiter)
-        parts = full_response.split("---SPLIT---")
-        if len(parts) < 2:
-            typer.echo(typer.style("Warning: AI output format malformed. Saving raw.", fg=typer.colors.YELLOW))
-            new_cv = full_response
-            diff_log = "# Change Log\nParsing failed."
-        else:
-            new_cv = parts[0].strip()
-            diff_log = parts[1].strip()
-
-        # 5. Save Outputs
-        base_dir = Path("applications") / slug
-        base_dir.mkdir(parents=True, exist_ok=True)
+        # 4. Save
+        out_dir = Path("applications") / slug
+        out_dir.mkdir(parents=True, exist_ok=True)
         
-        # Save MD
-        cv_out_md = base_dir / "cv_tailored.md"
-        with open(cv_out_md, "w", encoding="utf-8") as f:
-            f.write(new_cv)
+        cv_out = out_dir / "cv_tailored.md"
+        with open(cv_out, "w", encoding="utf-8") as f:
+            f.write(result.tailored_markdown)
             
-        # Save Diff
-        diff_out = base_dir / "diff.md"
+        diff_out = out_dir / "diff.md"
         with open(diff_out, "w", encoding="utf-8") as f:
-            f.write(diff_log)
+            f.write(result.diff_log)
             
-        typer.echo(f"Saved tailored CV: {cv_out_md}")
-        typer.echo(f"Saved change log: {diff_out}")
+        # 5. Export PDF via Service
+        pdf_out = out_dir / "cv_tailored.pdf"
+        service.export_pdf(result.tailored_markdown, str(pdf_out))
         
-        # 6. Generate PDF
-        cv_out_pdf = base_dir / "cv_tailored.pdf"
-        generate_pdf_from_md(cv_out_md, cv_out_pdf)
+        typer.echo(typer.style(f"Success! {pdf_out}", fg=typer.colors.GREEN))
         
-        typer.echo(typer.style(f"Success! Optimized PDF: {cv_out_pdf}", fg=typer.colors.GREEN))
-
     except Exception as e:
         typer.echo(typer.style(f"Error: {e}", fg=typer.colors.RED))
         raise typer.Exit(code=1)
