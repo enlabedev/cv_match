@@ -4,7 +4,9 @@ from abc import ABC, abstractmethod
 from typing import Optional
 from dotenv import load_dotenv
 
-import google.generativeai as genai
+from google import genai
+from google.genai import types
+
 from openai import OpenAI
 
 # Load env variables

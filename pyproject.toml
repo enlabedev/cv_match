@@ -49,3 +49,17 @@ warn_unused_configs = true
 
 [tool.bandit]
 exclude_dirs = ["tests", ".venv"]
+
+[tool.pytest.ini_options]
+minversion = "6.0"
+addopts = "-ra -q --cov=src --cov-report=term-missing"
+testpaths = [
+    "tests",
+]
+python_files = ["test_*.py"]
+
+[tool.coverage.run]
+omit = [
+    "tests/*",
+    "src/ai.py" # Mocked in tests usually
+]
