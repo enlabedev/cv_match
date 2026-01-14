@@ -27,19 +27,15 @@ def ingest(
     """
     try:
         typer.echo(f"Ingesting {file_path}...")
-        md_content = convert_to_md(str(file_path))
+        cv_doc = convert_to_md(str(file_path))
         
         if not output_path:
             output_path = file_path.with_suffix(".md")
         
         with open(output_path, "w", encoding="utf-8") as f:
-            f.write(md_content)
+            f.write(cv_doc.raw_markdown)
         
         typer.echo(typer.style(f"Success! Saved to {output_path}", fg=typer.colors.GREEN))
-        
-        # Simple quality check warning
-        if len(md_content) < 200:
-             typer.echo(typer.style("WARNING: Extracted text is very short. Please check the output.", fg=typer.colors.YELLOW))
 
     except Exception as e:
         typer.echo(typer.style(f"Error: {e}", fg=typer.colors.RED))

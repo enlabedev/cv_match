@@ -115,7 +115,9 @@ def normalize_to_markdown(text: str) -> str:
     # Just join with double newlines to treat as paragraphs
     return "\n\n".join(clean_lines)
 
-def convert_to_md(file_path: str) -> str:
+from src.schemas import CVDocument
+
+def convert_to_md(file_path: str) -> CVDocument:
     path = Path(file_path)
     if not path.exists():
         raise FileNotFoundError(f"File not found: {path}")
@@ -129,8 +131,6 @@ def convert_to_md(file_path: str) -> str:
         raw_text = extract_text_from_pdf(path)
     else:
         raise ValueError(f"Unsupported file format: {ext}")
-
-    if len(raw_text.strip()) < 50:
-        logger.warning(f"Extracted text from {file_path} is very short. Possible OCR issue or empty file.")
     
-    return normalize_to_markdown(raw_text)
+    # Validation happens automatically within the model
+    return CVDocument(raw_markdown=normalize_to_markdown(raw_text), source_path=str(path))
