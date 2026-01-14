@@ -1,0 +1,9 @@
+typer
+python-docx
+pdfplumber
+markdown
+xhtml2pdf
+jinja2
+google-generativeai
+openai
+python-dotenv

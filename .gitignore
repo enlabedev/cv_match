@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.pdf
+*.docx
+*.md
+!Readme.md
+applications
+*.txt
+!requirements.txt

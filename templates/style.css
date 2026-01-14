@@ -1,0 +1,72 @@
+@page {
+    size: Letter;
+    margin: 0.5in;
+}
+
+body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11pt;
+    line-height: 1.15;
+    color: #000;
+}
+
+h1 {
+    text-align: center;
+    font-size: 20pt;
+    text-transform: uppercase;
+    margin-bottom: 5pt;
+    font-weight: bold;
+}
+
+/* Assumption: The first paragraph after H1 or small text is contact info */
+.contact-info {
+    text-align: center;
+    font-size: 10pt;
+    margin-bottom: 12pt;
+}
+
+h2 {
+    font-size: 12pt;
+    text-transform: uppercase;
+    border-bottom: 1px solid #000;
+    margin-top: 10pt;
+    margin-bottom: 5pt;
+    font-weight: bold;
+}
+
+h3 {
+    font-size: 11pt;
+    font-weight: bold;
+    margin-top: 6pt;
+    margin-bottom: 2pt;
+}
+
+p {
+    margin-bottom: 4pt;
+    margin-top: 0;
+    text-align: justify;
+}
+
+ul {
+    margin: 0;
+    padding-left: 1.2em;
+    list-style-type: disc;
+}
+
+li {
+    margin-bottom: 2pt;
+}
+
+strong {
+    font-weight: bold;
+}
+
+/* Utility to try to keep sections together */
+section {
+    page-break-inside: avoid;
+}
+
+.date-right {
+    float: right;
+    font-weight: normal;
+}
