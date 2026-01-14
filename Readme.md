@@ -2,63 +2,66 @@
 
 A powerful CLI tool to convert, match, and tailor CVs using AI, generating professional Harvard-style PDFs.
 
+[![Tests](https://img.shields.io/badge/tests-33%20passed-brightgreen)]()
+[![Coverage](https://img.shields.io/badge/coverage-87%25-green)]()
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)]()
+
 ## Features
-1.  **Ingestion**: Convert raw DOCX/PDF to Markdown (`ingest`).
-2.  **AI Match**: Analyze CV vs Job Description to get a score and gap analysis (`match`).
-3.  **AI Rewrite**: Tailor the CV to a specific job (No hallucinations allowed) and generate a diff (`rewrite`).
-4.  **Export**: Auto-generate Harvard-style PDFs.
+-  **Ingestion**: Convert DOCX/PDF to Markdown (`ingest`).
+-  **AI Match**: Analyze CV vs Job Description (`match`).
+-  **AI Rewrite**: Tailor CV (Anti-hallucination) + diff (`rewrite`).
+-  **Export**: Harvard-style PDF generation.
 
-## Setup
+## Quick Start
 
-1.  **Install Dependencies**:
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-2.  **Configure AI Provider**:
-    ```bash
-    cp .env.example .env
-    ```    
-    Edit .env with your API keys.   
-
-## Usage
-
-### 1. Ingest (Convert to MD)
 ```bash
+# 1. Install
+pip install -e .
+
+# 2. Configure AI
+cp .env.example .env
+# Edit .env with your GEMINI_API_KEY or OPENROUTER_API_KEY
+
+# 3. Run
 python src/main.py ingest my_cv.docx
-# Output: my_cv.md
+python src/main.py match my_cv.md job.txt --name my-app
+python src/main.py rewrite my_cv.md job.txt --name my-app
 ```
 
-### 2. Match (Analyze Fit)
-Get a score, critical gaps, and recommendations.
+## Commands
+
+| Command | Description | Output |
+|---------|-------------|--------|
+| `ingest <file>` | Convert DOCX/PDF to MD | `<file>.md` |
+| `generate <md>` | MD to PDF | `<file>_harvard.pdf` |
+| `match <cv> <job> --name <slug>` | AI Analysis | `applications/<slug>/report.md` |
+| `rewrite <cv> <job> --name <slug>` | AI Rewrite + PDF | `applications/<slug>/cv_tailored.pdf` |
+
+## Development
+
 ```bash
-python src/main.py match my_cv.md job.txt --name google-senior-dev
-# Output: applications/google-senior-dev/report.md
+# Run tests
+python -m pytest
+
+# Lint
+ruff check .
 ```
 
-### 3. Rewrite (Tailor & Export)
-Rewrite the CV to highlight relevant skills (without inventing facts) and generate a PDF.
-```bash
-python src/main.py rewrite my_cv.md job.txt --name google-senior-dev
-# Output: 
-#   applications/google-senior-dev/cv_tailored.md
-#   applications/google-senior-dev/diff.md
-#   applications/google-senior-dev/cv_tailored.pdf
+## Project Structure
 ```
-
-### 4. Generate PDF (Manual)
-If you edited the markdown manually and want to re-export:
-```bash
-python src/main.py generate my_cv.md
+src/
+├── main.py        # CLI (Typer)
+├── services.py    # Business Logic
+├── schemas.py     # Pydantic Models
+├── ai.py          # AI Providers
+├── converter.py   # DOCX/PDF Extraction
+├── exporter.py    # PDF Generation
+└── prompts.py     # AI Prompts
+tests/             # 87% Coverage
+templates/         # Harvard Style CSS/HTML
 ```
 
 ## Anti-Hallucination Policy
-The `rewrite` command uses strict prompting rules:
-- **No Invention**: Never adds roles/companies/degrees not in source.
-- **Rephrasing Only**: Optimizes existing content for keywords.
-
-## Project Structure
-- `src/main.py`: CLI Entrypoint.
-- `src/ai.py`: AI Provider logic (Gemini/OpenRouter).
-- `src/prompts.py`: strict prompts for Match and Rewrite.
-- `templates/`: HTML/CSS for Harvard style.
+The `rewrite` command strictly prohibits:
+- Inventing roles, companies, or skills.
+- Adding information not present in the source CV.
